@@ -97,7 +97,12 @@
         /* 教授與助教 540 度專屬翻轉卡片 */
         .flip-card-prof { background-color: transparent; width: 100%; min-height: 400px; perspective: 1000px; cursor: pointer; }
         .flip-card-prof .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 1.5s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
-        .flip-card-prof:hover .flip-card-inner, .flip-card-prof.flipped .flip-card-inner { transform: rotateY(540deg); }
+        
+        /* 解決手機版 Hover 殘留：行動端只吃 flipped class，電腦版才吃 Hover 翻轉 */
+        .flip-card-prof.flipped .flip-card-inner { transform: rotateY(540deg); }
+        @media (hover: hover) {
+            .flip-card-prof:hover .flip-card-inner { transform: rotateY(540deg); }
+        }
         
         .prof-cover { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border-radius: 12px; transition: transform 0.5s ease; z-index: 0;}
         .flip-card-prof:hover .prof-cover, .flip-card-prof.flipped .prof-cover { transform: scale(1.05); }
@@ -108,7 +113,12 @@
         /* --- STREAMING_CHUNK: Styling flip card components --- */
         .flip-card { background-color: transparent; width: 100%; height: 280px; perspective: 1000px; cursor: pointer; }
         .flip-card .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.8s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
-        .flip-card:hover .flip-card-inner, .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        
+        /* 解決手機版 Hover 殘留：行動端只吃 flipped class，電腦版才吃 Hover 翻轉 */
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        @media (hover: hover) {
+            .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
+        }
         
         .flip-card-front, .flip-card-back { 
             position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; 
@@ -279,7 +289,7 @@
         </div>
     </section>
 
-    <!-- --- STREAMING_CHUNK: Structuring the Course section and Flipped Cards --- -->
+    <!-- --- STREAMING_CHUNK: Styling the Course Textbook banner and layout --- -->
     <!-- B. Course -->
     <section id="course-intro">
         <div class="container">
@@ -334,7 +344,7 @@
         </div>
     </section>
 
-    <!-- --- STREAMING_CHUNK: Designing the Advising Team section --- -->
+    <!-- --- STREAMING_CHUNK: Designing the Advising Team profile card styles --- -->
     <!-- C. Team -->
     <section id="team">
         <div class="container">
@@ -630,9 +640,9 @@
                 panelBtn.setAttribute('onclick', `openModal(${c.group})`);
                 const btnText = panelBtn.querySelector('span');
                 if (btnText) {
-                    btnText.setAttribute('data-zh', `🔍 觀看 Group ${c.group} 專題 ↗`);
-                    btnText.setAttribute('data-en', `🔍 View Group ${c.group} Project ↗`);
-                    btnText.innerText = currentLang === 'zh' ? `🔍 觀看 Group ${c.group} 專題 ↗` : `🔍 View Group ${c.group} Project ↗`;
+                    btnText.setAttribute('data-zh', `🔍 觀看此組專題 ↗`);
+                    btnText.setAttribute('data-en', `🔍 View Project ↗`);
+                    btnText.innerText = currentLang === 'zh' ? `🔍 觀看此組專題 ↗` : `🔍 View Project ↗`;
                 }
             }
         }
@@ -694,6 +704,11 @@
         function initObserver() { const observer = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.1 }); document.querySelectorAll('.fade-up').forEach(el => observer.observe(el)); }
 
         function toggleLang() { currentLang = currentLang === 'zh' ? 'en' : 'zh'; document.querySelectorAll('[data-zh]').forEach(el => { el.innerText = el.getAttribute(`data-${currentLang}`); }); document.getElementById('langToggle').innerText = currentLang === 'zh' ? 'EN' : '中'; updateExhibitionText(); stopAudio(); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const footerSub = document.querySelector('.footer-subtitle');
+            if (footerSub) footerSub.innerText = footerSub.getAttribute(`data-${currentLang}`);
+        });
 
         function initTheme() { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) currentTheme = 'dark'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
         function toggleTheme() { currentTheme = currentTheme === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
