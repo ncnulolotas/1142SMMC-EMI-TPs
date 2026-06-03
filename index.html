@@ -7,6 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         /* --- STREAMING_CHUNK: Configuring custom color palette and typography --- */
+        /* 使用 CSS 變數定義全站一致的配色系統 */
         :root {
             --bg-color: #F0F4F8; --text-primary: #1E293B; --text-secondary: #64748B;
             --card-bg: #FFFFFF; --card-border: rgba(15, 23, 42, 0.08);
@@ -100,7 +101,7 @@
         
         /* 解決手機版 Hover 殘留：行動端只吃 flipped class，電腦版才吃 Hover 翻轉 */
         .flip-card-prof.flipped .flip-card-inner { transform: rotateY(540deg); }
-        @media (hover: hover) {
+        @media (hover: hover) and (pointer: fine) {
             .flip-card-prof:hover .flip-card-inner { transform: rotateY(540deg); }
         }
         
@@ -116,7 +117,7 @@
         
         /* 解決手機版 Hover 殘留：行動端只吃 flipped class，電腦版才吃 Hover 翻轉 */
         .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
-        @media (hover: hover) {
+        @media (hover: hover) and (pointer: fine) {
             .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
         }
         
@@ -585,11 +586,14 @@
             evaluation: { zh: '專題評分區。請於 6 月 6 日星期六早上九點前，留下您的寶貴意見，讓故事更完整。感謝您的參與。', en: 'Project Evaluation. Please submit your valuable feedback by Saturday, June 6th at 9 AM to complete our story. Thank you.' }
         };
 
-        let currentLang = 'zh', currentTheme = 'light', synth = window.speechSynthesis, currentUtterance = null, currentAudioKey = null, currentHoveredCompany = null;
+        let currentLang = 'en', currentTheme = 'light', synth = window.speechSynthesis, currentUtterance = null, currentAudioKey = null, currentHoveredCompany = null;
 
         // --- STREAMING_CHUNK: Initializing page components and registering event listeners ---
         document.addEventListener('DOMContentLoaded', () => {
-            renderGallery(); initObserver(); initTheme(); buildSwitcher();
+            renderGallery(); 
+            initObserver(); 
+            initTheme(); 
+            applyLanguage();
             document.getElementById('langToggle').addEventListener('click', toggleLang);
             document.getElementById('themeToggle').addEventListener('click', toggleTheme);
             document.getElementById('menuToggle').addEventListener('click', () => {
@@ -690,29 +694,58 @@
 
         function closeModal() { document.getElementById('projectModal').classList.remove('active'); document.documentElement.style.overflow = 'auto'; setTimeout(() => { document.getElementById('modalIframe').src = ''; }, 500); }
 
+        function initObserver() { 
+            const observer = new IntersectionObserver(entries => { 
+                entries.forEach(e => { 
+                    if (e.isIntersecting) e.target.classList.add('visible'); 
+                }); 
+            }, { threshold: 0.1 }); 
+            document.querySelectorAll('.fade-up').forEach(el => observer.observe(el)); 
+        }
+
         // --- STREAMING_CHUNK: Handling language toggle and web TTS audio triggers ---
+        function applyLanguage() {
+            document.querySelectorAll('[data-zh]').forEach(el => { 
+                el.innerText = el.getAttribute(`data-${currentLang}`); 
+            }); 
+            document.getElementById('langToggle').innerText = currentLang === 'zh' ? 'EN' : '中'; 
+            updateExhibitionText(); 
+        }
+
         function updateExhibitionText() {
             if (currentHoveredCompany) renderPanelInfo();
             document.querySelectorAll('.pill-btn').forEach((card, i) => {
-                if(companies[i]) { card.querySelector('.t-name-card').innerText = currentLang === 'zh' ? companies[i].name_zh : companies[i].name_en; card.querySelector('.t-ind-card').innerText = currentLang === 'zh' ? companies[i].industry_zh : companies[i].industry_en; }
+                if(companies[i]) { 
+                    card.querySelector('.t-name-card').innerText = currentLang === 'zh' ? companies[i].name_zh : companies[i].name_en; 
+                    card.querySelector('.t-ind-card').innerText = currentLang === 'zh' ? companies[i].industry_zh : companies[i].industry_en; 
+                }
             });
             buildSwitcher(); 
             const footerSub = document.querySelector('.footer-subtitle');
             if (footerSub) footerSub.innerText = footerSub.getAttribute(`data-${currentLang}`);
         }
 
-        function initObserver() { const observer = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.1 }); document.querySelectorAll('.fade-up').forEach(el => observer.observe(el)); }
+        function toggleLang() { 
+            currentLang = currentLang === 'zh' ? 'en' : 'zh'; 
+            applyLanguage();
+            stopAudio(); 
+        }
 
-        function toggleLang() { currentLang = currentLang === 'zh' ? 'en' : 'zh'; document.querySelectorAll('[data-zh]').forEach(el => { el.innerText = el.getAttribute(`data-${currentLang}`); }); document.getElementById('langToggle').innerText = currentLang === 'zh' ? 'EN' : '中'; updateExhibitionText(); stopAudio(); }
+        function initTheme() { 
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) currentTheme = 'dark'; 
+            document.documentElement.setAttribute('data-theme', currentTheme); 
+            updateThemeIcon(); 
+        }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const footerSub = document.querySelector('.footer-subtitle');
-            if (footerSub) footerSub.innerText = footerSub.getAttribute(`data-${currentLang}`);
-        });
+        function toggleTheme() { 
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light'; 
+            document.documentElement.setAttribute('data-theme', currentTheme); 
+            updateThemeIcon(); 
+        }
 
-        function initTheme() { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) currentTheme = 'dark'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
-        function toggleTheme() { currentTheme = currentTheme === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
-        function updateThemeIcon() { document.getElementById('themeToggle').innerText = currentTheme === 'light' ? '🌓' : '☀️'; }
+        function updateThemeIcon() { 
+            document.getElementById('themeToggle').innerText = currentTheme === 'light' ? '🌓' : '☀️'; 
+        }
 
         function toggleAudio(event, key) {
             const btn = event.currentTarget;
@@ -720,6 +753,7 @@
             currentAudioKey = key; currentUtterance = new SpeechSynthesisUtterance(audioContent[key][currentLang]); currentUtterance.lang = currentLang === 'zh' ? 'zh-TW' : 'en-US'; currentUtterance.rate = 0.95; 
             currentUtterance.onend = () => { resetAudioBtns(); currentAudioKey = null; }; synth.speak(currentUtterance); btn.classList.add('playing');
         }
+        
         function stopAudio() { synth.cancel(); resetAudioBtns(); currentAudioKey = null; }
         function resetAudioBtns() { document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing')); }
     </script>
