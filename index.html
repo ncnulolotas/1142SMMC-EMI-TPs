@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>1142 SMMC TP Webpage Competition</title>
+    <title>1142 SMMC-EMI TP Webpage Competition</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         /* --- STREAMING_CHUNK: Configuring custom color palette and typography --- */
@@ -50,6 +50,24 @@
         .section-header p { font-family: var(--font-heading); font-style: italic; font-size: 1.1rem; }
 
         /* --- STREAMING_CHUNK: Designing the navigation and global headers --- */
+        .brand-logo {
+            position: fixed;
+            top: 1.5rem;
+            left: 2rem;
+            z-index: 1000;
+            font-family: var(--font-heading);
+            font-weight: 600;
+            font-size: 1.35rem;
+            letter-spacing: 2px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: color 0.3s ease, transform 0.3s ease;
+            user-select: none;
+        }
+        .brand-logo:hover {
+            color: var(--primary-color);
+            transform: scale(1.05);
+        }
         nav { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 1000; display: flex; gap: 0.8rem; }
         .circle-btn { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-primary); width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.4s ease; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-sm); }
         .circle-btn:hover { background: var(--primary-color); color: #fff; border-color: var(--primary-color); transform: scale(1.05); }
@@ -234,6 +252,7 @@
         @media (max-width: 768px) { 
             html, body { scroll-snap-type: none; overflow-x: hidden;}
             section { scroll-snap-align: none; min-height: auto; padding: 4rem 0;}
+            .brand-logo { top: 1.2rem; left: 1rem; font-size: 1.15rem; }
             .hero-title { font-size: 2.2rem; } 
             
             /* 將橫向管線改為直向工廠流水線設計 */
@@ -250,11 +269,49 @@
             .switcher { flex-wrap: wrap; }
             .gallery-grid { grid-template-columns: 1fr; }
             nav { top: 1rem; right: 1rem; }
+            
+            /* 手機版漢堡目錄側拉抽屜優化 */
+            .menu-overlay {
+                left: auto;
+                right: 0;
+                width: 280px;
+                height: 100vh;
+                background: rgba(15, 23, 42, 0.96);
+                box-shadow: -5px 0 25px rgba(0,0,0,0.3);
+                border-left: 1px solid var(--card-border);
+                opacity: 0;
+                visibility: hidden;
+                transform: translateX(100%);
+                transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease, visibility 0.4s ease;
+                display: flex;
+                align-items: flex-start;
+                justify-content: flex-start;
+                padding: 6rem 2rem 2rem 2rem;
+            }
+            .menu-overlay.active {
+                opacity: 1;
+                visibility: visible;
+                transform: translateX(0);
+            }
+            .menu-links {
+                align-items: flex-start;
+                text-align: left;
+                gap: 1.5rem;
+                width: 100%;
+            }
+            .menu-links a {
+                font-size: 1.25rem;
+                color: #fff;
+                width: 100%;
+                padding-bottom: 0.5rem;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
         }
     </style>
 </head>
 <body>
 
+    <div class="brand-logo" onclick="scrollToSection('hero')">SMMC-EMI</div>
     <!-- --- STREAMING_CHUNK: Rendering the page navigation circle buttons --- -->
     <nav>
         <button id="menuToggle" class="circle-btn">☰</button>
@@ -280,8 +337,8 @@
         </video>
         <div class="hero-overlay"></div>
         <div class="hero-content container">
-            <h1 class="hero-title fade-up delay-1">1142 SMMC TP Webpage Competition</h1>
-            <h2 class="hero-subtitle fade-up delay-2" data-zh="1142 SMMC 國際策略管理專題展示" data-en="1142 SMMC Term Project Showcase">1142 SMMC 國際策略管理專題展示</h2>
+            <h1 class="hero-title fade-up delay-1">1142 SMMC-EMI TP Webpage Competition</h1>
+            <h2 class="hero-subtitle fade-up delay-2" data-zh="1142 SMMC-EMI 國際策略管理專題展示" data-en="1142 SMMC-EMI Term Project Showcase">1142 SMMC-EMI 國際策略管理專題展示</h2>
             <div class="audio-wrapper fade-up delay-3">
                 <button class="audio-btn main-audio" onclick="toggleAudio(event, 'hero')" aria-label="Play audio guide">🔊</button>
                 <span class="audio-status" id="hero-audio-status" data-zh="播放導覽" data-en="Play Guide">播放導覽</span>
@@ -539,7 +596,7 @@
     <footer class="site-footer">
         <div class="container fade-up delay-1">
             <!-- 支援中英文無縫翻譯切換：中文不含 NCNU，英文不含國立暨南國際大學 -->
-            <p class="footer-title" data-zh="國立暨南國際大學 1142SMMC-EMI TP HUB" data-en="NCNU 1142SMMC-EMI TP HUB">國立暨南國際大學 1142SMMC-EMI TP HUB</p>
+            <p class="footer-title" data-zh="國立暨南國際大學 1142 SMMC-EMI TP HUB" data-en="NCNU 1142 SMMC-EMI TP HUB">國立暨南國際大學 1142 SMMC-EMI TP HUB</p>
             <p class="footer-subtitle" data-zh="指導教授 駱世民 Prof. Shihmin Lo" data-en="Advising Professor Shihmin Lo">指導教授 駱世民 Prof. Shihmin Lo</p>
         </div>
     </footer>
@@ -548,7 +605,7 @@
     <div id="projectModal" class="modal-overlay">
         <div class="modal-header">
             <div class="m-title-area">
-                <h3 class="modal-title" id="modalTitle" style="color: var(--text-primary);">Project</h3>
+                <h3 class="modal-title" id="modalTitle">Project</h3>
                 <div class="switcher" id="modalSwitcher">
                     <!-- JS 生成 G1-G7 -->
                 </div>
@@ -706,7 +763,8 @@
         // --- STREAMING_CHUNK: Handling language toggle and web TTS audio triggers ---
         function applyLanguage() {
             document.querySelectorAll('[data-zh]').forEach(el => { 
-                el.innerText = el.getAttribute(`data-${currentLang}`); 
+                const text = el.getAttribute(`data-${currentLang}`);
+                if (text) el.innerHTML = text; 
             }); 
             document.getElementById('langToggle').innerText = currentLang === 'zh' ? 'EN' : '中'; 
             updateExhibitionText(); 
