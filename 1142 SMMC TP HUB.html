@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1142 SMMC TP Webpage Competition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- 核心設計系統 --- */
+        :root {
+            --bg-color: #F0F4F8; --text-primary: #1E293B; --text-secondary: #64748B;
+            --card-bg: #FFFFFF; --card-border: rgba(15, 23, 42, 0.08);
+            --primary-color: #0D9488; --accent-color: #0F766E;
+            --shadow-sm: 0 4px 20px rgba(15, 23, 42, 0.04); --shadow-hover: 0 15px 40px rgba(13, 148, 136, 0.15);
+            --hero-overlay: rgba(240, 244, 248, 0.85); --panel-bg: #1E293B; --panel-text: #F8FAFC;
+            --matrix-grid: rgba(15, 23, 42, 0.1); --font-heading: 'Playfair Display', 'Noto Sans TC', serif; --font-body: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #000000; --text-primary: #F8FAFC; --text-secondary: #94A3B8;
+            --card-bg: #0F172A; --card-border: rgba(255, 255, 255, 0.1);
+            --primary-color: #14B8A6; --accent-color: #2DD4BF;
+            --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.5); --shadow-hover: 0 15px 40px rgba(20, 184, 166, 0.2);
+            --hero-overlay: rgba(0, 0, 0, 0.85); --panel-bg: #1E293B; --panel-text: #F8FAFC;
+            --matrix-grid: rgba(255, 255, 255, 0.15);
+        }
+
+        html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        /* 確保字體在放大時依舊銳利的黃金法則：抗鋸齒與文字渲染優化 */
+        body { 
+            font-family: var(--font-body); background-color: var(--bg-color); color: var(--text-primary); 
+            line-height: 1.8; transition: background-color 0.6s ease, color 0.6s ease; overflow-x: hidden; 
+            -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+        }
+        h1, h2, h3, h4, h5 { font-family: var(--font-heading); font-weight: 400; line-height: 1.3; }
+        p { color: var(--text-secondary); margin-bottom: 1.2rem; font-size: 0.95rem; }
+        a { color: var(--primary-color); text-decoration: none; transition: color 0.3s; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; width: 100%; }
+        section { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; scroll-snap-align: start; scroll-snap-stop: always; padding: 4rem 0; }
+
+        /* --- 動畫 --- */
+        .fade-up { opacity: 0; transform: translateY(30px); transition: opacity 1s ease, transform 1s ease; }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+        .delay-1 { transition-delay: 0.1s; } .delay-2 { transition-delay: 0.2s; } .delay-3 { transition-delay: 0.3s; } .delay-4 { transition-delay: 0.4s; }
+        .section-header { text-align: center; margin-bottom: 3rem; }
+        .section-header h2 { font-size: 3rem; margin-bottom: 1rem; letter-spacing: 2px; text-transform: uppercase; color: var(--text-primary); }
+        .section-header p { font-family: var(--font-heading); font-style: italic; font-size: 1.1rem; }
+
+        /* --- 導覽列 --- */
+        nav { position: fixed; top: 2rem; right: 2rem; z-index: 1000; display: flex; gap: 1rem; }
+        .circle-btn { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-primary); width: 50px; height: 50px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.4s ease; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-sm); }
+        .circle-btn:hover { background: var(--primary-color); color: #fff; border-color: var(--primary-color); transform: scale(1.05); }
+        .menu-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 999; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: all 0.4s ease; }
+        .menu-overlay.active { opacity: 1; visibility: visible; }
+        .menu-links { display: flex; flex-direction: column; gap: 2rem; text-align: center; }
+        .menu-links a { font-family: var(--font-heading); font-size: 2.5rem; color: #fff; cursor: pointer; transition: color 0.3s;}
+        .menu-links a:hover { color: var(--primary-color); }
+        .audio-wrapper { display: flex; align-items: center; gap: 0.8rem; margin-top: 1.5rem; justify-content: center; }
+        .audio-btn { background: transparent; border: 1px solid var(--text-primary); color: var(--text-primary); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .audio-btn:hover, .audio-btn.playing { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+        .audio-btn.playing { animation: pulse 2s infinite; }
+        .audio-status { font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase;}
+
+        /* --- Hero --- */
+        #hero { text-align: center; }
+        .hero-video { position: absolute; top: 50%; left: 50%; min-width: 100%; min-height: 100%; transform: translate(-50%, -50%); z-index: -2; object-fit: cover; opacity: 0.3; }
+        .hero-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--hero-overlay); z-index: -1; }
+        .hero-content { z-index: 1; margin: 0 auto; }
+        .hero-title { font-size: clamp(2.5rem, 5vw, 4.5rem); margin-bottom: 1rem; font-weight: 600; color: var(--text-primary); }
+        .hero-subtitle { font-family: var(--font-body); font-size: 1.2rem; letter-spacing: 4px; color: var(--primary-color); margin-bottom: 3rem; }
+        
+        .scroll-indicator { margin-top: 3rem; font-size: 2rem; color: var(--primary-color); animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-15px); } 60% { transform: translateY(-7px); } }
+
+        /* --- 通用卡片 --- */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; width: 100%; max-width: 1000px; margin: 0 auto; }
+        .card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 3rem 2rem; transition: all 0.4s ease; border-radius: 12px; }
+        .card:hover { transform: translateY(-10px); box-shadow: var(--shadow-hover); border-color: var(--primary-color); }
+        .tag { background: transparent; color: var(--text-secondary); border: 1px solid var(--card-border); padding: 0.3rem 1rem; border-radius: 50px; font-size: 0.75rem; letter-spacing: 1px; }
+
+        /* 團隊頭像樣式 */
+        .team-avatar {
+            width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+            margin: 0 auto 1.5rem auto; display: block; border: 3px solid var(--card-border);
+            box-shadow: var(--shadow-sm); transition: transform 0.4s ease;
+        }
+        .card:hover .team-avatar { transform: scale(1.05); border-color: var(--primary-color); }
+
+        /* --- 3D 翻轉卡片 --- */
+        .flip-card { background-color: transparent; width: 100%; height: 280px; perspective: 1000px; cursor: pointer; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.8s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
+        .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { 
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden; 
+            border-radius: 15px; display: flex; flex-direction: column; align-items: center; 
+            justify-content: center; padding: 2rem; box-shadow: var(--shadow-sm); 
+            border: 1px solid var(--card-border); 
+        }
+        .flip-card-front { background-color: var(--card-bg); color: var(--text-primary); }
+        .flip-card-back { background-color: var(--primary-color); color: #fff; transform: rotateY(180deg); border-color: var(--primary-color); }
+        .flip-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+        .fc-title { font-family: var(--font-heading); font-size: 1.5rem; margin-bottom: 0; font-weight: 600; color: inherit; }
+        .fc-desc { color: rgba(255,255,255,0.95); font-size: 1.05rem; line-height: 1.6; margin: 0; font-family: var(--font-body); font-weight: 400;}
+
+        /* --- 價值鏈地圖 --- */
+        .vc-layout { display: grid; grid-template-columns: 1fr 400px; gap: 3rem; max-width: 1100px; margin: 0 auto 3rem auto; width: 100%; align-items: start; }
+        .visual-graph { display: flex; justify-content: space-between; align-items: stretch; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 3rem 2rem; position: relative; box-shadow: var(--shadow-sm); min-height: 480px; }
+        .v-tier { display: flex; flex-direction: column; align-items: center; z-index: 2; width: 85px;}
+        .v-tier-label { font-family: var(--font-heading); color: var(--primary-color); letter-spacing: 2px; margin-bottom: 2.5rem; text-transform: uppercase; font-size: 0.85rem; white-space: nowrap; }
+        .v-nodes { display: flex; flex-direction: column; gap: 2rem; flex: 1; justify-content: center; align-items: center;}
+        
+        .v-node-wrap { position: relative; cursor: pointer; }
+        .floating { animation: float 4s ease-in-out infinite; }
+        .float-d1 { animation-delay: 0.8s; } .float-d2 { animation-delay: 1.6s; } .float-d3 { animation-delay: 2.4s; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        
+        /* 防止動畫放大縮小時產生像素模糊 */
+        .v-node { 
+            width: 80px; height: 80px; border-radius: 50%; background: var(--bg-color); border: 2px solid var(--card-border); 
+            display: flex; align-items: center; justify-content: center; transition: all 0.4s ease; box-shadow: 0 5px 15px rgba(0,0,0,0.05); position: relative; 
+            backface-visibility: hidden; transform: translateZ(0); -webkit-font-smoothing: subpixel-antialiased;
+        }
+        .v-node-text { font-family: var(--font-heading); font-weight: 600; font-size: 1rem; color: var(--text-primary); transition: color 0.3s; text-align: center;}
+        .v-node-wrap:hover .v-node, .v-node.active { border-color: var(--primary-color); background: var(--primary-color); transform: scale(1.15) translateZ(0); box-shadow: 0 10px 25px rgba(13, 148, 136, 0.4); }
+        .v-node-wrap:hover .v-node-text, .v-node.active .v-node-text { color: #fff; }
+
+        .v-flow-gap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4rem; padding: 0 1rem; position: relative; z-index: 1; }
+        .v-flow-line { height: 2px; width: 100%; background: var(--matrix-grid); position: relative; overflow: hidden; border-radius: 2px; }
+        .v-flow-line::after { content: ''; position: absolute; left: -30%; top: -1px; width: 30%; height: 4px; background: linear-gradient(90deg, transparent, var(--primary-color), transparent); animation: scan 2s linear infinite; }
+        .delay-05::after { animation-delay: 0.5s; } .delay-10::after { animation-delay: 1s; }
+        @keyframes scan { 0% { left: -30%; } 100% { left: 100%; } }
+
+        .vc-panel-wrapper { position: sticky; top: 120px; }
+        .vc-panel { background: var(--panel-bg); color: var(--panel-text); padding: 3rem 2.5rem; border-radius: 20px; box-shadow: var(--shadow-sm); min-height: 480px; display: flex; flex-direction: column; justify-content: center; transition: all 0.5s ease; border: 1px solid var(--card-border); }
+        /* 提升提示文字在深色背景上的清晰度與對比度 */
+        .panel-placeholder { text-align: center; font-size: 1.1rem; font-family: var(--font-heading); color: var(--panel-text); opacity: 0.9; line-height: 1.8; letter-spacing: 1px;}
+        .panel-content { display: none; animation: fadeIn 0.5s ease forwards; }
+        .panel-title { font-size: 2rem; color: var(--primary-color); margin-bottom: 2rem; border-bottom: 1px solid rgba(128,128,128,0.2); padding-bottom: 1rem; }
+        .panel-block { margin-bottom: 1.5rem; }
+        .panel-block:last-child { margin-bottom: 0; }
+        .panel-block h5 { font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; color: var(--primary-color); margin-bottom: 0.5rem; opacity: 0.9; }
+        .panel-block p { font-size: 1rem; line-height: 1.6; color: var(--panel-text); margin-bottom: 0; font-family: var(--font-body); font-weight: 300; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .vc-summary { text-align: center; max-width: 800px; margin: 3rem auto 0 auto; font-size: 1.2rem; color: var(--text-primary); font-style: italic; font-family: var(--font-heading); padding: 1.5rem; border-top: 1px solid var(--card-border); }
+
+        /* --- 底部預覽字卡 (Pill Buttons) --- */
+        .pill-wrapper { margin-top: 2rem; display: flex; flex-direction: column; align-items: center; }
+        .pill-hint { font-size: 0.9rem; color: var(--primary-color); margin-bottom: 1rem; animation: bounce 2s infinite; display: inline-block;}
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; width: 100%; max-width: 1000px;}
+        .pill-btn { position: relative; cursor: pointer; background: var(--card-bg); border: 1px solid var(--card-border); padding: 1rem 1.5rem; text-align: left; transition: all 0.3s ease; border-radius: 50px; display: flex; align-items: center; justify-content: space-between; overflow: hidden;}
+        .pill-btn:hover { background: var(--primary-color); border-color: var(--primary-color); transform: translateY(-3px); box-shadow: var(--shadow-hover); color: #fff;}
+        .p-info { display: flex; flex-direction: column; z-index: 2;}
+        .p-title { font-family: var(--font-heading); font-size: 1rem; font-weight: 600; color: var(--text-primary); transition: color 0.3s ease;}
+        .p-ticker { font-size: 0.75rem; letter-spacing: 1px; color: var(--text-secondary); transition: color 0.3s ease;}
+        .pill-btn:hover .p-title, .pill-btn:hover .p-ticker { color: #fff; }
+        .p-num { font-family: var(--font-heading); font-size: 2rem; font-weight: bold; color: var(--text-primary); opacity: 0.05; position: absolute; right: 1.5rem; transition: opacity 0.3s ease;}
+        .pill-btn:hover .p-num { color: #fff; opacity: 0.3; }
+
+        /* --- Modal 網頁內彈出作品視窗 --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg-color); z-index: 2000; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: all 0.5s ease; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-header { padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); background: var(--bg-color); }
+        .m-title-area { display: flex; align-items: center; gap: 1rem; }
+        .modal-title { font-family: var(--font-heading); font-size: 1.2rem; color: var(--text-primary); }
+        
+        .switcher { display: flex; gap: 0.5rem; }
+        .s-btn { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-secondary); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; cursor: pointer; transition: all 0.3s; text-decoration: none;}
+        .s-btn:hover { background: var(--matrix-grid); color: var(--text-primary); }
+        .s-btn.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+        .pop-out-btn { border-color: var(--primary-color); color: var(--primary-color); font-weight: 500;}
+        .pop-out-btn:hover { background: var(--primary-color); color: #fff;}
+
+        .modal-actions { display: flex; align-items: center; gap: 1.5rem; }
+        .modal-close { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; text-transform: uppercase; letter-spacing: 1px;}
+        .modal-close:hover { color: var(--primary-color); }
+        .modal-body { flex: 1; width: 100%; position: relative; }
+        .modal-iframe { width: 100%; height: 100%; border: none; background: #fff;}
+        .modal-loader { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-secondary); z-index: -1; font-family: var(--font-heading); font-style: italic;}
+
+        /* 表單按鈕 */
+        .btn-large { display: inline-block; background: var(--primary-color); color: #fff; padding: 1.2rem 3rem; border-radius: 50px; font-size: 1.2rem; font-weight: 500; transition: all 0.3s ease; box-shadow: var(--shadow-sm); border: none; cursor: pointer; }
+        .btn-large:hover { background: var(--accent-color); transform: translateY(-3px); box-shadow: var(--shadow-hover); color: #fff; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(13, 148, 136, 0); } 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); } }
+
+        /* 響應式 */
+        @media (max-width: 992px) { .vc-layout { grid-template-columns: 1fr; gap: 2rem; } .vc-panel-wrapper { position: static; } .vc-panel { min-height: auto; padding: 2rem; } }
+        @media (max-width: 768px) { 
+            .hero-title { font-size: 2rem; } 
+            .visual-graph { flex-direction: column; gap: 1rem; padding: 2rem 1rem; }
+            .v-tier { width: 100%; } .v-tier-label { margin-bottom: 1rem; }
+            .v-nodes { flex-direction: row; flex-wrap: wrap; }
+            .v-flow-gap { flex-direction: row; width: 100%; height: 40px; padding: 0; align-items: center;}
+            .v-flow-line { width: 2px; height: 100%; }
+            .v-flow-line::after { top: -30%; left: -1px; height: 30%; width: 4px; background: linear-gradient(180deg, transparent, var(--primary-color), transparent); animation: scan-v 2s linear infinite; }
+            @keyframes scan-v { 0% { top: -30%; } 100% { top: 100%; } }
+            .m-title-area { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+            .modal-actions { gap: 0.8rem; }
+            .switcher { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <button id="menuToggle" class="circle-btn">☰</button>
+        <button id="langToggle" class="circle-btn">EN</button>
+        <button id="themeToggle" class="circle-btn">🌓</button>
+    </nav>
+
+    <div id="menuOverlay" class="menu-overlay">
+        <div class="menu-links">
+            <a onclick="scrollToSection('hero')" data-zh="首頁 Home" data-en="Home">首頁 Home</a>
+            <a onclick="scrollToSection('course-intro')" data-zh="課程 Course" data-en="Course">課程 Course</a>
+            <a onclick="scrollToSection('team')" data-zh="團隊 Team" data-en="Team">團隊 Team</a>
+            <a onclick="scrollToSection('exhibition-section')" data-zh="策略地圖 Exhibition" data-en="Strategy Map">策略地圖 Exhibition</a>
+            <a onclick="scrollToSection('evaluation')" data-zh="評分 Grading" data-en="Grading">評分 Grading</a>
+        </div>
+    </div>
+
+    <!-- A. Hero -->
+    <section id="hero">
+        <video class="hero-video" autoplay loop muted playsinline>
+            <source src="https://cdn.pixabay.com/video/2020/05/25/40140-424838618_large.mp4" type="video/mp4">
+        </video>
+        <div class="hero-overlay"></div>
+        <div class="hero-content container">
+            <h1 class="hero-title fade-up delay-1">1142 SMMC TP Webpage Competition</h1>
+            <h2 class="hero-subtitle fade-up delay-2" data-zh="1142 SMMC 國際策略管理專題展示" data-en="1142 SMMC Term Project Showcase">1142 SMMC 國際策略管理專題展示</h2>
+            <div class="audio-wrapper fade-up delay-3">
+                <button class="audio-btn main-audio" onclick="toggleAudio(event, 'hero')" aria-label="Play audio guide">🔊</button>
+                <span class="audio-status" id="hero-audio-status" data-zh="播放導覽" data-en="Play Guide">播放導覽</span>
+            </div>
+            <div class="scroll-indicator fade-up delay-4">↓</div>
+        </div>
+    </section>
+
+    <!-- B. Course -->
+    <section id="course-intro">
+        <div class="container">
+            <div class="section-header fade-up delay-1">
+                <h2 data-zh="Course" data-en="Course">Course</h2>
+                <p data-zh="國際策略管理 (Strategic Management of Multinational Corporations)" data-en="Strategic Management of Multinational Corporations">國際策略管理 (Strategic Management of Multinational Corporations)</p>
+                <div class="audio-wrapper"><button class="audio-btn" onclick="toggleAudio(event, 'course')">🔊</button></div>
+            </div>
+            
+            <div class="grid-3">
+                <div class="flip-card fade-up delay-2">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <span class="flip-icon">🎯</span>
+                            <h3 class="fc-title" data-zh="核心目標" data-en="Core Objective">核心目標</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p class="fc-desc" data-zh="運用現代策略框架，深入分析跨國企業的發展脈絡與競爭優勢。" data-en="Apply modern strategic frameworks to analyze the development and competitive advantages of MNCs.">運用現代策略框架，深入分析跨國企業的發展脈絡與競爭優勢。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card fade-up delay-3">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <span class="flip-icon">💡</span>
+                            <h3 class="fc-title" data-zh="多元教學" data-en="Teaching Methods">多元教學</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p class="fc-desc" data-zh="結合 GenAI、翻轉教室 (Flipped Classroom) 與問題導向學習 (PBL)。" data-en="Integrate GenAI, Flipped Classroom, and Problem-Based Learning (PBL).">結合 GenAI、翻轉教室 (Flipped Classroom) 與問題導向學習 (PBL)。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flip-card fade-up delay-4">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <span class="flip-icon">🚀</span>
+                            <h3 class="fc-title" data-zh="專題實作" data-en="Term Project">專題實作</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p class="fc-desc" data-zh="透過高強度的專案實作與網站設計，培養具備全球視野的決策思維。" data-en="Cultivate global decision-making through intensive term projects and website design.">透過高強度的專案實作與網站設計，培養具備全球視野的決策思維。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- C. Team -->
+    <section id="team">
+        <div class="container">
+            <div class="section-header fade-up delay-1">
+                <h2 data-zh="Team" data-en="Team">Team</h2>
+                <p data-zh="引領這段學習旅程的導師與助教們" data-en="The mentors guiding this learning journey">引領這段學習旅程的導師與助教們</p>
+                <div class="audio-wrapper"><button class="audio-btn" onclick="toggleAudio(event, 'team')">🔊</button></div>
+            </div>
+            <div class="grid-3">
+                <div class="card fade-up delay-2">
+                    <!-- 成功替換為駱教授的雲端直連網址 -->
+                    <img src="https://lh3.googleusercontent.com/d/1SWHEXe61gDiGwJUlhlgxByDX-330bAv4" alt="駱世民 教授" class="team-avatar" onerror="this.src='https://placehold.co/240x240/E2E8F0/64748B?text=Prof.'">
+                    <h3 data-zh="駱世民 教授" data-en="Professor Shihmin Lo">駱世民 教授</h3>
+                    <p class="tag" style="display:inline-block; border:none; padding:0; margin-bottom: 1rem;" data-zh="Advising Professor" data-en="Advising Professor">Advising Professor</p>
+                    <p data-zh="指導教授，引導國際策略管理理論與實務結合。" data-en="Advising Professor, bridging theory with practice.">指導教授，引導國際策略管理理論與實務結合。</p>
+                </div>
+                <div class="card fade-up delay-3">
+                    <!-- 使用了 lh3.googleusercontent 破解版網址 -->
+                    <img src="https://lh3.googleusercontent.com/d/13QyXePDVKB5v7Sac2VgoijkIRSOmgmvB" alt="王怡婷" class="team-avatar" onerror="this.src='https://placehold.co/240x240/E2E8F0/64748B?text=Tina'">
+                    <h3 data-zh="王怡婷" data-en="Tina Wang">王怡婷</h3>
+                    <p class="tag" style="display:inline-block; border:none; padding:0; margin-bottom: 1rem;" data-zh="Teaching Assistant" data-en="Teaching Assistant">Teaching Assistant</p>
+                    <p data-zh="協助課程專案運行與網頁系統建置。" data-en="Assists in course project operations and web system development.">協助課程專案運行與網頁系統建置。</p>
+                </div>
+                <div class="card fade-up delay-4">
+                    <!-- 加入了 Tina Lin 的專屬照片連結 -->
+                    <img src="https://lh3.googleusercontent.com/d/1bK-hst1ZeLCBoHL5vLAOmWIfyRG2QwKY" alt="林庭伃" class="team-avatar" onerror="this.src='https://placehold.co/240x240/E2E8F0/64748B?text=Tina'">
+                    <h3 data-zh="林庭伃" data-en="Tina Lin">林庭伃</h3>
+                    <p class="tag" style="display:inline-block; border:none; padding:0; margin-bottom: 1rem;" data-zh="Teaching Assistant" data-en="Teaching Assistant">Teaching Assistant</p>
+                    <p data-zh="協助課程互動設計與學生評量系統。" data-en="Assists in course interaction design and evaluation systems.">協助課程互動設計與學生評量系統。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- D. & E. 價值鏈地圖 -->
+    <section id="exhibition-section">
+        <div class="container">
+            <div class="section-header fade-up delay-1">
+                <h2 data-zh="從產業分類到價值鏈位置" data-en="From Industry to Value Chain">從產業分類到價值鏈位置</h2>
+                <p data-zh="七家企業的跨國策略地圖" data-en="Strategy Map of 7 MNCs">七家企業的跨國策略地圖</p>
+                <div class="audio-wrapper"><button class="audio-btn" onclick="toggleAudio(event, 'matrix')">🔊</button></div>
+            </div>
+
+            <div class="vc-layout fade-up delay-2">
+                <div class="visual-graph">
+                    
+                    <!-- 1. 上游 -->
+                    <div class="v-tier">
+                        <h5 class="v-tier-label" data-zh="上游材料" data-en="Upstream">上游材料</h5>
+                        <div class="v-nodes">
+                            <div class="v-node-wrap floating" onmouseenter="showCompanyInfo('fpc')" onclick="openModal(7)">
+                                <div class="v-node" id="node-fpc"><span class="v-node-text" data-zh="台塑" data-en="FPC">台塑</span></div>
+                            </div>
+                            <div class="v-node-wrap floating float-d1" onmouseenter="showCompanyInfo('fcfc')" onclick="openModal(1)">
+                                <div class="v-node" id="node-fcfc"><span class="v-node-text" data-zh="台化" data-en="FCFC">台化</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="v-flow-gap">
+                        <div class="v-flow-line"></div>
+                        <div class="v-flow-line delay-05"></div>
+                    </div>
+
+                    <!-- 2. 中游 -->
+                    <div class="v-tier">
+                        <h5 class="v-tier-label" data-zh="中游製造" data-en="Midstream">中游製造</h5>
+                        <div class="v-nodes">
+                            <div class="v-node-wrap floating float-d2" onmouseenter="showCompanyInfo('avc')" onclick="openModal(5)">
+                                <div class="v-node" id="node-avc"><span class="v-node-text" data-zh="奇鋐" data-en="AVC">奇鋐</span></div>
+                            </div>
+                            <div class="v-node-wrap floating float-d3" onmouseenter="showCompanyInfo('asus')" onclick="openModal(4)">
+                                <div class="v-node" id="node-asus"><span class="v-node-text" data-zh="華碩" data-en="ASUS">華碩</span></div>
+                            </div>
+                            <div class="v-node-wrap floating float-d1" onmouseenter="showCompanyInfo('toyota')" onclick="openModal(6)">
+                                <div class="v-node" id="node-toyota"><span class="v-node-text" data-zh="豐田" data-en="Toyota">豐田</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="v-flow-gap">
+                        <div class="v-flow-line delay-10"></div>
+                        <div class="v-flow-line"></div>
+                    </div>
+
+                    <!-- 3. 下游 -->
+                    <div class="v-tier">
+                        <h5 class="v-tier-label" data-zh="下游服務" data-en="Downstream">下游服務</h5>
+                        <div class="v-nodes">
+                            <div class="v-node-wrap floating float-d2" onmouseenter="showCompanyInfo('eva')" onclick="openModal(2)">
+                                <div class="v-node" id="node-eva"><span class="v-node-text" data-zh="長榮" data-en="EVA Air">長榮</span></div>
+                            </div>
+                            <div class="v-node-wrap floating float-d3" onmouseenter="showCompanyInfo('kura')" onclick="openModal(3)">
+                                <div class="v-node" id="node-kura"><span class="v-node-text" data-zh="藏壽司" data-en="Kura">藏壽司</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vc-panel-wrapper">
+                    <div class="vc-panel" id="vc-info-panel">
+                        <div class="panel-placeholder" id="vc-placeholder" data-zh="請將滑鼠移至左側圓形節點<br>以觀看策略分析<br><br>👉 點擊節點即可直接預覽專題" data-en="Hover nodes to view analysis<br><br>👉 Click to open project">
+                            請將滑鼠移至左側圓形節點<br>以觀看策略分析<br><br>👉 點擊節點即可直接預覽專題
+                        </div>
+                        <div class="panel-content" id="vc-content">
+                            <h3 class="panel-title" id="panel-name">Company Name</h3>
+                            <div class="panel-block">
+                                <h5 data-zh="競爭優勢 (CA)" data-en="Competitive Advantage (CA)">競爭優勢 (CA)</h5>
+                                <p id="panel-ca">...</p>
+                            </div>
+                            <div class="panel-block">
+                                <h5 data-zh="國際策略" data-en="International Strategy">國際策略</h5>
+                                <p id="panel-intl">...</p>
+                            </div>
+                            <div class="panel-block">
+                                <h5 data-zh="上下游關聯" data-en="Value Chain Relation">上下游關聯</h5>
+                                <p id="panel-rel">...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vc-summary fade-up delay-3">
+                <p data-zh="這七家公司跨越不同產業部門，但真正有意義的比較方式，是看它們在全球價值鏈中如何創造與傳遞價值。" data-en="These companies span different sectors, but the meaningful comparison is how they create and deliver value within the global value chain.">這七家公司跨越不同產業部門，但真正有意義的比較方式，是看它們在全球價值鏈中如何創造與傳遞價值。</p>
+            </div>
+
+            <div class="pill-wrapper fade-up delay-4">
+                <div class="pill-hint" data-zh="👇 或點擊下方字卡，直接於網頁內觀看各組專題" data-en="👇 Or click cards below to view projects in-page">👇 或點擊下方字卡，直接於網頁內觀看各組專題</div>
+                <div class="gallery-grid" id="gallery-grid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- I. Grading Sheet -->
+    <section id="evaluation">
+        <div class="container">
+            <div class="section-header fade-up delay-1">
+                <h2 data-zh="Grading Sheet" data-en="Grading Sheet">Grading Sheet</h2>
+                <p data-zh="請留下您的寶貴意見，讓故事更完整。" data-en="Please leave your valuable feedback to complete our story.">請留下您的寶貴意見，讓故事更完整。</p>
+                <div class="audio-wrapper"><button class="audio-btn" onclick="toggleAudio(event, 'evaluation')">🔊</button></div>
+            </div>
+            <div class="fade-up delay-2" style="text-align: center; margin-top: 2rem;">
+                <a href="https://forms.gle/NcdSgzbEiTaVSz9w6" target="_blank" class="btn-large">
+                    <span data-zh="前往評分表單" data-en="Go to Grading Sheet">前往評分表單</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal 視窗 -->
+    <div id="projectModal" class="modal-overlay">
+        <div class="modal-header">
+            <div class="m-title-area">
+                <h3 class="modal-title" id="modalTitle" style="color: var(--text-primary);">Project</h3>
+                <div class="switcher" id="modalSwitcher"></div>
+            </div>
+            <div class="modal-actions">
+                <a id="modalPopOut" href="#" target="_blank" class="s-btn pop-out-btn">
+                    <span data-zh="↗ 另開視窗" data-en="↗ Open in New Tab">↗ 另開視窗</span>
+                </a>
+                <button class="modal-close" onclick="closeModal()"><span data-zh="關閉" data-en="Close">關閉</span> ✕</button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div class="modal-loader" data-zh="載入中..." data-en="Loading...">載入中...</div>
+            <iframe id="modalIframe" class="modal-iframe" src=""></iframe>
+        </div>
+    </div>
+
+    <script>
+        const companies = [
+            { group: 1, id: 'fcfc', name_zh: '台灣化學纖維', name_en: 'FCFC', ticker: '1326.TW', industry_zh: '石油化工', industry_en: 'Petrochemicals', strategy_zh: '垂直整合與成本領導', strategy_en: 'Vertical Integration & Cost Leadership', intl_zh: '擴張亞洲產能基地，建立區域型供應優勢。', intl_en: 'Expanding Asian production bases to establish regional supply advantages.', chain_rel_zh: '提供化纖與塑膠原料，支撐下游紡織與射出成型產業。', chain_rel_en: 'Provides chemical fibers and plastics, supporting downstream textile and molding industries.', link: 'https://dmlwjd0407.github.io/FCFC_TP/' },
+            { group: 2, id: 'eva', name_zh: '長榮航空', name_en: 'EVA Air', ticker: '2618.TW', industry_zh: '航空客貨運', industry_en: 'Aviation', strategy_zh: '樞紐航網與優質服務', strategy_en: 'Hub Network & Premium Service', intl_zh: '加入星空聯盟，透過航權交換最大化全球航網涵蓋率。', intl_en: 'Joining Star Alliance to maximize global network coverage via traffic rights.', chain_rel_zh: '採購中游製造的客貨機，為終端提供跨國飛航運輸服務。', chain_rel_en: 'Procures midstream aircraft to provide international transport services to end-users.', link: 'https://bloompas.github.io/TP-Final/' },
+            { group: 3, id: 'kura', name_zh: '藏壽司', name_en: 'Kura Sushi', ticker: '2754.TWO', industry_zh: '餐飲服務', industry_en: 'Food Service', strategy_zh: '專利扭蛋系統與自動化營運', strategy_en: 'Patented Gacha & Automated Ops', intl_zh: '以台灣為亞洲擴張樞紐，將日式服務標準化輸出海外。', intl_en: 'Using Taiwan as an Asian expansion hub to export standardized Japanese services.', chain_rel_zh: '整合農漁牧原料與自動化設備，直接面向消費者提供餐飲。', chain_rel_en: 'Integrates raw materials and automated equipment to serve consumers directly.', link: 'https://giselezh.github.io/kurasushi/' },
+            { group: 4, id: 'asus', name_zh: '華碩', name_en: 'ASUS', ticker: '2357.TW', industry_zh: '電腦周邊', industry_en: 'Consumer Electronics', strategy_zh: '設計思維與電競生態系', strategy_en: 'Design Thinking & ROG Ecosystem', intl_zh: '採取跨國矩陣組織，兼顧全球產品研發與在地行銷適應。', intl_en: 'Adopting a transnational matrix to balance global R&D and local marketing adaptation.', chain_rel_zh: '採購上游零組件(含散熱模組)，整合成終端電子產品交付通路。', chain_rel_en: 'Procures upstream components and integrates them into end-user electronics for channels.', link: 'https://my20031205-prog.github.io/1142-SMMC-EMI_G4_ASUS/' },
+            { group: 5, id: 'avc', name_zh: '奇鋐', name_en: 'AVC', ticker: '3017.TW', industry_zh: '散熱模組', industry_en: 'Thermal Solutions', strategy_zh: '高階伺服器液冷技術', strategy_en: 'Advanced Liquid Cooling Tech', intl_zh: '跟隨國際系統大廠腳步，進行全球多點佈局與就近供應。', intl_en: 'Following international system makers for global multi-point layout and nearby supply.', chain_rel_zh: '加工金屬與電子零件，提供下游品牌端關鍵散熱模組。', chain_rel_en: 'Processes metals and components to provide key thermal modules for downstream brands.', link: 'https://s111251037-sys.github.io/1142-TP/US.html' },
+            { group: 6, id: 'toyota', name_zh: '豐田汽車', name_en: 'Toyota', ticker: '7203.T', industry_zh: '汽車製造', industry_en: 'Automotive', strategy_zh: '精實生產與混合動力技術', strategy_en: 'Lean Production & Hybrid Tech', intl_zh: '推動「現地現物」，在全球主要市場建立在地化生產基地。', intl_en: 'Promoting "Genchi Genbutsu" by establishing localized production bases in major global markets.', chain_rel_zh: '整合龐大上游供應鏈零件，製造整車並透過下游經銷網販售。', chain_rel_en: 'Integrates vast upstream supply chain parts to manufacture and sell vehicles.', link: 'https://s112212008-creator.github.io/1142-SMMC-EMI_G6_Toyota/' },
+            { group: 7, id: 'fpc', name_zh: '台塑', name_en: 'FPC', ticker: '1301.TW', industry_zh: '塑膠工業', industry_en: 'Plastics Industry', strategy_zh: '特用化學品轉型與規模經濟', strategy_en: 'Specialty Chem & Scale Economy', intl_zh: '赴美投資德州廠區，運用當地廉價頁岩氣取得全球成本領先。', intl_en: 'Investing in Texas to utilize cheap shale gas for global cost leadership.', chain_rel_zh: '裂解輕油供應基礎石化原料，為中游製造業提供關鍵素材。', chain_rel_en: 'Cracks naphtha to supply basic petrochemicals, providing key materials for midstream.', link: 'https://exo32exo32-bit.github.io/G7-TP-final/' }
+        ];
+
+        const audioContent = {
+            hero: { zh: '歡迎來到 1142 國際策略管理課程期末專題展示網站。這是一段關於企業如何在國際舞台上佈局的探索之旅。請慢慢品味這些結合策略理論與實際案例的故事。', en: 'Welcome to the 1142 Strategic Management of Multinational Corporations Term Project Showcase. A journey exploring how enterprises map their footprint on the global stage.' },
+            course: { zh: '課程介紹。本課程旨在培育具備全球視野的產品經理。全面導入生成式AI、翻轉教室與問題導向學習，引導學生分析跨國企業，並以單頁式網站進行期末專題發表。', en: 'Course Introduction. This course aims to cultivate competent product managers. Integrating GenAI, flipped classrooms, and PBL, students learn to analyze MNCs, culminating in an SPA term project.' },
+            team: { zh: '教學團隊。引領這段學習旅程的導師與助教們。指導教授，駱世民教授，以及助教 王怡婷 與 林庭伃。', en: 'Teaching Team. Advising Professor Shihmin Lo, and Teaching Assistants Tina Wang and Tina Lin.' },
+            matrix: { zh: '從產業分類到價值鏈位置。這七家公司跨越不同產業部門，但真正有意義的比較方式，是看它們在全球價值鏈中如何創造與傳遞價值。請將滑鼠移至圓形節點觀看分析，點擊即可直接於網頁內預覽各組專題報告。', en: 'From Industry to Value Chain. The meaningful comparison is how they create value. Hover nodes for analysis, click to preview projects in-page directly.' },
+            evaluation: { zh: '專題評分區。請留下您的寶貴意見，讓故事更完整。感謝您的品味與指教。', en: 'Project Evaluation. Please leave your valuable feedback to complete our story. Thank you for your time.' }
+        };
+
+        let currentLang = 'zh', currentTheme = 'light', synth = window.speechSynthesis, currentUtterance = null, currentAudioKey = null, currentHoveredCompany = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGallery(); initObserver(); initTheme(); buildSwitcher();
+            document.getElementById('langToggle').addEventListener('click', toggleLang);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('menuToggle').addEventListener('click', () => {
+                const mo = document.getElementById('menuOverlay'); mo.classList.toggle('active');
+                document.getElementById('menuToggle').innerText = mo.classList.contains('active') ? '✕' : '☰';
+            });
+        });
+
+        function scrollToSection(id) { document.getElementById('menuOverlay').classList.remove('active'); document.getElementById('menuToggle').innerText = '☰'; document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+
+        function showCompanyInfo(id) {
+            currentHoveredCompany = companies.find(c => c.id === id);
+            document.querySelectorAll('.v-node').forEach(n => n.classList.remove('active'));
+            if(document.getElementById('node-' + id)) document.getElementById('node-' + id).classList.add('active');
+            renderPanelInfo();
+        }
+
+        function renderPanelInfo() {
+            if (!currentHoveredCompany) { document.getElementById('vc-placeholder').style.display = 'block'; document.getElementById('vc-content').style.display = 'none'; return; }
+            document.getElementById('vc-placeholder').style.display = 'none'; document.getElementById('vc-content').style.display = 'block';
+            const c = currentHoveredCompany;
+            document.getElementById('panel-name').innerText = currentLang === 'zh' ? c.name_zh : c.name_en;
+            document.getElementById('panel-ca').innerText = currentLang === 'zh' ? c.strategy_zh : c.strategy_en;
+            document.getElementById('panel-intl').innerText = currentLang === 'zh' ? c.intl_zh : c.intl_en;
+            document.getElementById('panel-rel').innerText = currentLang === 'zh' ? c.chain_rel_zh : c.chain_rel_en;
+        }
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery-grid');
+            companies.forEach(comp => {
+                const card = document.createElement('div'); card.className = 'pill-btn'; card.onclick = () => openModal(comp.group);
+                card.innerHTML = `<div class="p-info"><span class="p-title t-name-card">${currentLang === 'zh' ? comp.name_zh : comp.name_en}</span>
+                                  <span class="p-ticker">${comp.ticker} / <span class="t-ind-card">${currentLang === 'zh' ? comp.industry_zh : comp.industry_en}</span></span></div>
+                                  <span class="p-num">G${comp.group}</span>`;
+                gallery.appendChild(card);
+            });
+        }
+
+        function buildSwitcher() {
+            const switcher = document.getElementById('modalSwitcher'); switcher.innerHTML = '';
+            companies.forEach(comp => {
+                const btn = document.createElement('button'); btn.className = 's-btn'; btn.innerText = `G${comp.group}`; btn.id = `s-btn-${comp.group}`;
+                btn.title = currentLang === 'zh' ? comp.name_zh : comp.name_en;
+                btn.onclick = () => openModal(comp.group); switcher.appendChild(btn);
+            });
+        }
+
+        function openModal(groupNum) {
+            const comp = companies.find(c => c.group === groupNum);
+            document.getElementById('modalTitle').innerText = `GROUP ${comp.group} - ${currentLang === 'zh' ? comp.name_zh : comp.name_en}`;
+            document.getElementById('modalIframe').src = comp.link;
+            document.getElementById('modalPopOut').href = comp.link;
+            
+            document.querySelectorAll('.s-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`s-btn-${groupNum}`).classList.add('active');
+            
+            document.getElementById('projectModal').classList.add('active');
+            document.documentElement.style.overflow = 'hidden'; 
+        }
+
+        function closeModal() { document.getElementById('projectModal').classList.remove('active'); document.documentElement.style.overflow = 'auto'; setTimeout(() => { document.getElementById('modalIframe').src = ''; }, 500); }
+
+        function updateExhibitionText() {
+            if (currentHoveredCompany) renderPanelInfo();
+            document.querySelectorAll('.pill-btn').forEach((card, i) => {
+                if(companies[i]) { card.querySelector('.t-name-card').innerText = currentLang === 'zh' ? companies[i].name_zh : companies[i].name_en; card.querySelector('.t-ind-card').innerText = currentLang === 'zh' ? companies[i].industry_zh : companies[i].industry_en; }
+            });
+            buildSwitcher(); 
+        }
+
+        function initObserver() { const observer = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.1 }); document.querySelectorAll('.fade-up').forEach(el => observer.observe(el)); }
+
+        function toggleLang() { currentLang = currentLang === 'zh' ? 'en' : 'zh'; document.querySelectorAll('[data-zh]').forEach(el => { el.innerText = el.getAttribute(`data-${currentLang}`); }); document.getElementById('langToggle').innerText = currentLang === 'zh' ? 'EN' : '中'; updateExhibitionText(); stopAudio(); }
+
+        function initTheme() { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) currentTheme = 'dark'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
+        function toggleTheme() { currentTheme = currentTheme === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', currentTheme); updateThemeIcon(); }
+        function updateThemeIcon() { document.getElementById('themeToggle').innerText = currentTheme === 'light' ? '🌓' : '☀️'; }
+
+        function toggleAudio(event, key) {
+            const btn = event.currentTarget;
+            if (synth.speaking) { if (currentAudioKey === key) { if (synth.paused) { synth.resume(); btn.classList.add('playing'); } else { synth.pause(); btn.classList.remove('playing'); } return; } else { synth.cancel(); resetAudioBtns(); } }
+            currentAudioKey = key; currentUtterance = new SpeechSynthesisUtterance(audioContent[key][currentLang]); currentUtterance.lang = currentLang === 'zh' ? 'zh-TW' : 'en-US'; currentUtterance.rate = 0.95; 
+            currentUtterance.onend = () => { resetAudioBtns(); currentAudioKey = null; }; synth.speak(currentUtterance); btn.classList.add('playing');
+        }
+        function stopAudio() { synth.cancel(); resetAudioBtns(); currentAudioKey = null; }
+        function resetAudioBtns() { document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing')); }
+    </script>
+</body>
+</html>
